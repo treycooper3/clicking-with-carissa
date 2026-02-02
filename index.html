@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Clicking with Carissa | Central Florida Photography</title>
+    <meta name="description" content="Professional photography services in Central Florida. Graduation, portraits, events, and more. Book your session today!">
 
     <!-- Load Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -21,27 +22,22 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
 
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;700;900&family=Playfair+Display:ital,wght@1,400;1,700&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;900&family=Playfair+Display:ital,wght@1,400;1,700&display=swap');
 
         html { scroll-behavior: smooth; }
         body { font-family: 'Inter', sans-serif; }
         .font-serif { font-family: 'Playfair Display', serif; }
-
-        .custom-scrollbar::-webkit-scrollbar { width: 4px; }
-        .custom-scrollbar::-webkit-scrollbar-track { background: rgba(255,255,255,0.05); }
-        .custom-scrollbar::-webkit-scrollbar-thumb { background: #7052ff; border-radius: 10px; }
 
         /* Smooth transitions for theme switching */
         .theme-transition { transition: background-color 0.5s ease, color 0.5s ease, border-color 0.5s ease; }
 
         /* Animation classes */
         .hero-word { display: inline-block; opacity: 0; transform: translateY(40px); }
-        .portfolio-item { opacity: 0; transform: translateY(60px); }
 
         /* Respect reduced motion preferences */
         @media (prefers-reduced-motion: reduce) {
             html { scroll-behavior: auto; }
-            .hero-word, .portfolio-item { opacity: 1; transform: none; }
+            .hero-word { opacity: 1; transform: none; }
             * { animation: none !important; transition: none !important; }
         }
     </style>
@@ -52,7 +48,24 @@
     <script type="text/babel">
         const { useState, useEffect, useRef } = React;
 
-        // Custom Component for Lucide Icons in standalone React
+        // ============================================
+        // CONFIGURATION - Update these values
+        // ============================================
+        const CONFIG = {
+            // n8n webhook URL - Update this after setting up your n8n workflow
+            webhookUrl: 'YOUR_N8N_WEBHOOK_URL_HERE',
+
+            // Payment links - Update with Carissa's actual payment info
+            payments: {
+                cashApp: '$ClickingWithCarissa',
+                venmo: 'ClickingWithCarissa',
+                zelle: 'carissa@example.com' // Update with real Zelle email/phone
+            }
+        };
+
+        // ============================================
+        // ICON COMPONENT
+        // ============================================
         const Icon = ({ name, size = 24, className = "" }) => {
             useEffect(() => {
                 lucide.createIcons();
@@ -60,12 +73,279 @@
             return <i data-lucide={name} className={className} style={{width: size, height: size}}></i>;
         };
 
+        // ============================================
+        // BOOKING CALENDAR MODAL
+        // ============================================
+        const BookingModal = ({ isOpen, onClose, darkMode, selectedPackage }) => {
+            const [currentMonth, setCurrentMonth] = useState(new Date());
+            const [selectedDate, setSelectedDate] = useState(null);
+            const [formData, setFormData] = useState({
+                name: '',
+                email: '',
+                phone: '',
+                notes: '',
+                package: selectedPackage || ''
+            });
+            const [isSubmitting, setIsSubmitting] = useState(false);
+            const [submitStatus, setSubmitStatus] = useState(null);
+
+            useEffect(() => {
+                if (selectedPackage) {
+                    setFormData(prev => ({ ...prev, package: selectedPackage }));
+                }
+            }, [selectedPackage]);
+
+            useEffect(() => {
+                lucide.createIcons();
+            }, [isOpen, currentMonth, submitStatus]);
+
+            if (!isOpen) return null;
+
+            const themeClasses = {
+                bg: darkMode ? 'bg-[#151515]' : 'bg-white',
+                text: darkMode ? 'text-white' : 'text-zinc-900',
+                muted: darkMode ? 'text-zinc-400' : 'text-zinc-500',
+                input: darkMode ? 'bg-white/5 border-white/10 text-white placeholder-zinc-500' : 'bg-zinc-50 border-zinc-200 text-zinc-900 placeholder-zinc-400',
+                card: darkMode ? 'border-white/10' : 'border-zinc-200'
+            };
+
+            // Calendar logic
+            const daysInMonth = new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 0).getDate();
+            const firstDayOfMonth = new Date(currentMonth.getFullYear(), currentMonth.getMonth(), 1).getDay();
+            const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+            const prevMonth = () => setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() - 1));
+            const nextMonth = () => setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1));
+
+            const isDateInPast = (day) => {
+                const date = new Date(currentMonth.getFullYear(), currentMonth.getMonth(), day);
+                const today = new Date();
+                today.setHours(0, 0, 0, 0);
+                return date < today;
+            };
+
+            const handleSubmit = async (e) => {
+                e.preventDefault();
+                if (!selectedDate) {
+                    alert('Please select a date');
+                    return;
+                }
+
+                setIsSubmitting(true);
+                setSubmitStatus(null);
+
+                const bookingData = {
+                    ...formData,
+                    date: selectedDate.toISOString(),
+                    dateFormatted: selectedDate.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }),
+                    submittedAt: new Date().toISOString()
+                };
+
+                try {
+                    const response = await fetch(CONFIG.webhookUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(bookingData)
+                    });
+
+                    if (response.ok) {
+                        setSubmitStatus('success');
+                    } else {
+                        setSubmitStatus('error');
+                    }
+                } catch (error) {
+                    console.error('Booking error:', error);
+                    // Still show success for demo purposes if webhook isn't configured
+                    if (CONFIG.webhookUrl === 'YOUR_N8N_WEBHOOK_URL_HERE') {
+                        setSubmitStatus('success');
+                    } else {
+                        setSubmitStatus('error');
+                    }
+                }
+
+                setIsSubmitting(false);
+            };
+
+            // Success state
+            if (submitStatus === 'success') {
+                return (
+                    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/90 backdrop-blur-md">
+                        <div className={`${themeClasses.bg} ${themeClasses.text} w-full max-w-md rounded-3xl p-8 border ${themeClasses.card} text-center`}>
+                            <div className="w-16 h-16 bg-green-500/20 rounded-full flex items-center justify-center mx-auto mb-6">
+                                <Icon name="Check" size={32} className="text-green-500" />
+                            </div>
+                            <h3 className="text-2xl font-black mb-2">Booking Request Sent!</h3>
+                            <p className={`${themeClasses.muted} mb-6`}>
+                                Thanks {formData.name}! Carissa will reach out to confirm your session on {selectedDate?.toLocaleDateString()}.
+                            </p>
+                            <button onClick={onClose} className="w-full bg-[#7052ff] text-white py-4 rounded-xl font-bold hover:bg-[#5a3fd6] transition-colors">
+                                Close
+                            </button>
+                        </div>
+                    </div>
+                );
+            }
+
+            return (
+                <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/90 backdrop-blur-md overflow-y-auto">
+                    <div className={`${themeClasses.bg} ${themeClasses.text} w-full max-w-2xl rounded-3xl p-6 md:p-8 border ${themeClasses.card} my-8`}>
+                        {/* Header */}
+                        <div className="flex justify-between items-center mb-6">
+                            <h3 className="text-xl font-black uppercase">Book Your Session</h3>
+                            <button onClick={onClose} className="p-2 hover:bg-white/10 rounded-lg transition-colors">
+                                <Icon name="X" size={24} />
+                            </button>
+                        </div>
+
+                        <form onSubmit={handleSubmit} className="space-y-6">
+                            {/* Calendar */}
+                            <div>
+                                <label className="block text-sm font-bold uppercase mb-3">Select a Date</label>
+                                <div className={`border ${themeClasses.card} rounded-2xl p-4`}>
+                                    {/* Month Navigation */}
+                                    <div className="flex items-center justify-between mb-4">
+                                        <button type="button" onClick={prevMonth} className="p-2 hover:bg-white/10 rounded-lg transition-colors">
+                                            <Icon name="ChevronLeft" size={20} />
+                                        </button>
+                                        <span className="font-bold">{monthNames[currentMonth.getMonth()]} {currentMonth.getFullYear()}</span>
+                                        <button type="button" onClick={nextMonth} className="p-2 hover:bg-white/10 rounded-lg transition-colors">
+                                            <Icon name="ChevronRight" size={20} />
+                                        </button>
+                                    </div>
+
+                                    {/* Day Headers */}
+                                    <div className="grid grid-cols-7 gap-1 mb-2">
+                                        {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(day => (
+                                            <div key={day} className={`text-center text-xs font-bold ${themeClasses.muted} py-2`}>{day}</div>
+                                        ))}
+                                    </div>
+
+                                    {/* Calendar Days */}
+                                    <div className="grid grid-cols-7 gap-1">
+                                        {[...Array(firstDayOfMonth)].map((_, i) => <div key={`empty-${i}`} />)}
+                                        {[...Array(daysInMonth)].map((_, i) => {
+                                            const day = i + 1;
+                                            const date = new Date(currentMonth.getFullYear(), currentMonth.getMonth(), day);
+                                            const isSelected = selectedDate?.toDateString() === date.toDateString();
+                                            const isPast = isDateInPast(day);
+
+                                            return (
+                                                <button
+                                                    type="button"
+                                                    key={day}
+                                                    disabled={isPast}
+                                                    onClick={() => setSelectedDate(date)}
+                                                    className={`aspect-square rounded-lg text-sm font-medium transition-all
+                                                        ${isPast ? 'opacity-30 cursor-not-allowed' : 'hover:bg-[#7052ff]/20 cursor-pointer'}
+                                                        ${isSelected ? 'bg-[#7052ff] text-white' : ''}
+                                                    `}
+                                                >
+                                                    {day}
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+                                </div>
+                                {selectedDate && (
+                                    <p className="text-sm text-[#ff7eb3] mt-2 font-medium">
+                                        Selected: {selectedDate.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}
+                                    </p>
+                                )}
+                            </div>
+
+                            {/* Form Fields */}
+                            <div className="grid md:grid-cols-2 gap-4">
+                                <div>
+                                    <label className="block text-sm font-bold uppercase mb-2">Name *</label>
+                                    <input
+                                        type="text"
+                                        required
+                                        value={formData.name}
+                                        onChange={(e) => setFormData({...formData, name: e.target.value})}
+                                        className={`w-full px-4 py-3 rounded-xl border ${themeClasses.input} focus:outline-none focus:ring-2 focus:ring-[#7052ff]`}
+                                        placeholder="Your name"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-sm font-bold uppercase mb-2">Email *</label>
+                                    <input
+                                        type="email"
+                                        required
+                                        value={formData.email}
+                                        onChange={(e) => setFormData({...formData, email: e.target.value})}
+                                        className={`w-full px-4 py-3 rounded-xl border ${themeClasses.input} focus:outline-none focus:ring-2 focus:ring-[#7052ff]`}
+                                        placeholder="your@email.com"
+                                    />
+                                </div>
+                            </div>
+
+                            <div className="grid md:grid-cols-2 gap-4">
+                                <div>
+                                    <label className="block text-sm font-bold uppercase mb-2">Phone *</label>
+                                    <input
+                                        type="tel"
+                                        required
+                                        value={formData.phone}
+                                        onChange={(e) => setFormData({...formData, phone: e.target.value})}
+                                        className={`w-full px-4 py-3 rounded-xl border ${themeClasses.input} focus:outline-none focus:ring-2 focus:ring-[#7052ff]`}
+                                        placeholder="(555) 123-4567"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-sm font-bold uppercase mb-2">Package</label>
+                                    <select
+                                        value={formData.package}
+                                        onChange={(e) => setFormData({...formData, package: e.target.value})}
+                                        className={`w-full px-4 py-3 rounded-xl border ${themeClasses.input} focus:outline-none focus:ring-2 focus:ring-[#7052ff]`}
+                                    >
+                                        <option value="">Select a package...</option>
+                                        <option value="Essentials - $35">Essentials - $35</option>
+                                        <option value="Pro - $65">Pro - $65</option>
+                                        <option value="Elite - $100">Elite - $100</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label className="block text-sm font-bold uppercase mb-2">Session Notes</label>
+                                <textarea
+                                    value={formData.notes}
+                                    onChange={(e) => setFormData({...formData, notes: e.target.value})}
+                                    className={`w-full px-4 py-3 rounded-xl border ${themeClasses.input} focus:outline-none focus:ring-2 focus:ring-[#7052ff] min-h-[100px]`}
+                                    placeholder="Tell me about your vision for the shoot..."
+                                />
+                            </div>
+
+                            {/* Submit Button */}
+                            <button
+                                type="submit"
+                                disabled={isSubmitting || !selectedDate}
+                                className={`w-full py-4 rounded-xl font-black uppercase text-sm transition-all
+                                    ${selectedDate ? 'bg-[#7052ff] text-white hover:bg-[#5a3fd6]' : 'bg-zinc-600 text-zinc-400 cursor-not-allowed'}
+                                    ${isSubmitting ? 'opacity-50' : ''}
+                                `}
+                            >
+                                {isSubmitting ? 'Sending...' : 'Request Booking'}
+                            </button>
+
+                            {submitStatus === 'error' && (
+                                <p className="text-red-500 text-center text-sm">Something went wrong. Please try again or contact Carissa directly.</p>
+                            )}
+                        </form>
+                    </div>
+                </div>
+            );
+        };
+
+        // ============================================
+        // MAIN APP
+        // ============================================
         const App = () => {
             const [isScrolled, setIsScrolled] = useState(false);
             const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
             const [darkMode, setDarkMode] = useState(true);
-            const heroRef = useRef(null);
-            const portfolioRef = useRef(null);
+            const [bookingModalOpen, setBookingModalOpen] = useState(false);
+            const [selectedPackage, setSelectedPackage] = useState('');
 
             useEffect(() => {
                 const handleScroll = () => setIsScrolled(window.scrollY > 50);
@@ -76,11 +356,10 @@
 
             useEffect(() => {
                 lucide.createIcons();
-            }, [darkMode]);
+            }, [darkMode, mobileMenuOpen]);
 
             // GSAP Animations
             useEffect(() => {
-                // Check for reduced motion preference
                 const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
                 if (prefersReducedMotion) return;
 
@@ -97,47 +376,14 @@
                     delay: 0.3
                 });
 
-                // Portfolio items scroll animation
-                const portfolioItems = document.querySelectorAll('.portfolio-item');
-                portfolioItems.forEach((item, index) => {
-                    gsap.to(item, {
-                        scrollTrigger: {
-                            trigger: item,
-                            start: "top 85%",
-                            toggleActions: "play none none none"
-                        },
-                        opacity: 1,
-                        y: 0,
-                        duration: 0.8,
-                        delay: index * 0.1,
-                        ease: "power3.out"
-                    });
-                });
-
-                // Cleanup
                 return () => {
                     ScrollTrigger.getAll().forEach(trigger => trigger.kill());
                 };
             }, []);
 
-            const portfolioItems = [
-                { id: 1, title: "Class of 2024", category: "Graduation", image: "https://i.ibb.co/S75m74h1/IMG-2677.png", description: "Milestones captured with professional precision." },
-                { id: 2, title: "Stage Presence", category: "Theater", image: "https://i.ibb.co/3Ymhjrqs/IMG-2680.png", description: "Preserving the magic of live performance." },
-                { id: 3, title: "Homecoming Elegance", category: "Prom", image: "https://i.ibb.co/5h16Cs4t/IMG-2678.png", description: "Sophisticated portraits for your special night." },
-                { id: 4, title: "Urban Lifestyle", category: "Portraits", image: "https://i.ibb.co/G4HL8spt/IMG-2679.png", description: "Clean, modern portraiture with a personal touch." },
-                { id: 5, title: "Candid Connections", category: "Portraits", image: "https://i.ibb.co/rRw6wSZW/IMG-2682.png", description: "Lifestyle sessions that tell your story." }
-            ];
-
-            const packages = [
-                { name: "Essentials Package", price: "$35", description: "Perfect for quick sessions", features: ["1 Location", "1 Hour Max"] },
-                { name: "Pro Package", price: "$65", description: "Ideal for variety", features: ["2 Locations", "3 Hours Max"], popular: true },
-                { name: "Elite Package", price: "$100", description: "The full experience", features: ["3 Locations", "6 Hours Max"] }
-            ];
-
-            const scrollTo = (id) => {
-                const element = document.getElementById(id);
-                if (element) window.scrollTo({ top: element.offsetTop - 80, behavior: 'smooth' });
-                setMobileMenuOpen(false);
+            const openBookingModal = (pkg = '') => {
+                setSelectedPackage(pkg);
+                setBookingModalOpen(true);
             };
 
             const themeClasses = {
@@ -146,49 +392,65 @@
                 muted: darkMode ? 'text-zinc-400' : 'text-zinc-500',
                 card: darkMode ? 'bg-white/5 border-white/10' : 'bg-zinc-50 border-zinc-200',
                 nav: darkMode ? 'bg-[#0a0a0a]/80' : 'bg-white/80',
-                subtle: darkMode ? 'border-white/5' : 'border-zinc-100',
-                input: darkMode ? 'bg-white/5 border-white/10 text-white' : 'bg-white border-zinc-200 text-zinc-900'
+                subtle: darkMode ? 'border-white/5' : 'border-zinc-100'
             };
 
             return (
                 <div className={`min-h-screen ${themeClasses.bg} ${themeClasses.text} theme-transition overflow-x-hidden`}>
 
+                    {/* Booking Modal */}
+                    <BookingModal
+                        isOpen={bookingModalOpen}
+                        onClose={() => setBookingModalOpen(false)}
+                        darkMode={darkMode}
+                        selectedPackage={selectedPackage}
+                    />
+
                     {/* Mobile Menu */}
                     {mobileMenuOpen && (
-                        <div className="fixed inset-0 z-[100] bg-black/95 backdrop-blur-xl flex flex-col items-center justify-center gap-8">
+                        <div className="fixed inset-0 z-[90] bg-black/95 backdrop-blur-xl flex flex-col items-center justify-center gap-8">
                             <button onClick={() => setMobileMenuOpen(false)} className="absolute top-6 right-6">
                                 <Icon name="X" size={28}/>
                             </button>
-                            {['Services', 'Pricing'].map(item => (
-                                <button key={item} onClick={() => scrollTo(item.toLowerCase())} className="text-2xl font-black uppercase tracking-widest">{item}</button>
-                            ))}
-                            <button onClick={() => scrollTo('footer')} className="bg-white text-black px-10 py-4 rounded-full text-sm font-black uppercase">Book Now</button>
+                            <a href="services.html" className="text-2xl font-black uppercase tracking-widest hover:text-[#ff7eb3] transition-colors">Services</a>
+                            <a href="pricing.html" className="text-2xl font-black uppercase tracking-widest hover:text-[#ff7eb3] transition-colors">Pricing</a>
+                            <button onClick={() => { setMobileMenuOpen(false); openBookingModal(); }} className="bg-white text-black px-10 py-4 rounded-full text-sm font-black uppercase">Book Now</button>
                         </div>
                     )}
 
                     {/* Navbar */}
                     <nav className={`fixed top-0 left-0 right-0 z-50 transition-all ${isScrolled ? `${themeClasses.nav} backdrop-blur-xl border-b ${themeClasses.subtle} py-4` : 'bg-transparent py-8'}`}>
                         <div className="max-w-7xl mx-auto px-6 flex justify-between items-center">
-                            <div className="flex items-center gap-3 cursor-pointer" onClick={() => window.scrollTo({top:0, behavior:'smooth'})}>
-                                <div className="w-10 h-10 bg-gradient-to-tr from-[#ff7eb3] to-[#7052ff] rounded-xl flex items-center justify-center"><Icon name="Camera" className="text-white" size={20}/></div>
-                                <span className="font-black tracking-tighter">CLICKING WITH CARISSA</span>
-                            </div>
+                            <a href="index.html" className="flex items-center gap-3 cursor-pointer">
+                                <div className="w-10 h-10 bg-gradient-to-tr from-[#ff7eb3] to-[#7052ff] rounded-xl flex items-center justify-center">
+                                    <Icon name="Camera" className="text-white" size={20}/>
+                                </div>
+                                <span className="font-black tracking-tighter hidden sm:block">CLICKING WITH CARISSA</span>
+                            </a>
                             <div className="hidden md:flex items-center gap-8">
-                                {['Services', 'Pricing'].map(item => (
-                                    <button key={item} onClick={() => scrollTo(item.toLowerCase())} className="text-xs font-black uppercase tracking-widest hover:text-[#ff7eb3] transition-colors">{item}</button>
-                                ))}
-                                <button onClick={() => setDarkMode(!darkMode)} className="p-2 hover:text-[#ff7eb3] transition-colors">{darkMode ? <Icon name="Sun" size={18}/> : <Icon name="Moon" size={18}/>}</button>
-                                <button onClick={() => scrollTo('footer')} className={`${darkMode ? 'bg-white text-black' : 'bg-zinc-900 text-white'} px-8 py-2.5 rounded-full text-[10px] font-black tracking-widest uppercase hover:scale-105 transition-transform`}>BOOK NOW</button>
+                                <a href="services.html" className="text-xs font-black uppercase tracking-widest hover:text-[#ff7eb3] transition-colors">Services</a>
+                                <a href="pricing.html" className="text-xs font-black uppercase tracking-widest hover:text-[#ff7eb3] transition-colors">Pricing</a>
+                                <button onClick={() => setDarkMode(!darkMode)} className="p-2 hover:text-[#ff7eb3] transition-colors">
+                                    {darkMode ? <Icon name="Sun" size={18}/> : <Icon name="Moon" size={18}/>}
+                                </button>
+                                <button onClick={() => openBookingModal()} className={`${darkMode ? 'bg-white text-black' : 'bg-zinc-900 text-white'} px-8 py-2.5 rounded-full text-[10px] font-black tracking-widest uppercase hover:scale-105 transition-transform`}>
+                                    BOOK NOW
+                                </button>
                             </div>
-                            <button className="md:hidden" onClick={() => setMobileMenuOpen(!mobileMenuOpen)}><Icon name="Menu"/></button>
+                            <button className="md:hidden" onClick={() => setMobileMenuOpen(!mobileMenuOpen)}>
+                                <Icon name="Menu"/>
+                            </button>
                         </div>
                     </nav>
 
                     {/* Hero Section */}
-                    <header ref={heroRef} className="relative min-h-screen flex items-center pt-20 px-6">
+                    <header className="relative min-h-screen flex items-center pt-20 px-6">
                         <div className="max-w-7xl mx-auto grid lg:grid-cols-2 gap-16 items-center">
                             <div className="space-y-8">
-                                <div className={`inline-flex items-center gap-2 px-4 py-2 rounded-full ${themeClasses.card} border`}><Icon name="MapPin" size={14} className="text-[#ff7eb3]"/><span className="text-[10px] font-black uppercase">Central Florida</span></div>
+                                <div className={`inline-flex items-center gap-2 px-4 py-2 rounded-full ${themeClasses.card} border`}>
+                                    <Icon name="MapPin" size={14} className="text-[#ff7eb3]"/>
+                                    <span className="text-[10px] font-black uppercase">Central Florida</span>
+                                </div>
                                 <h1 className="text-6xl md:text-8xl lg:text-9xl font-black leading-none tracking-tighter uppercase">
                                     <span className="hero-word">Bringing</span>{' '}
                                     <span className="hero-word">your</span><br/>
@@ -198,7 +460,10 @@
                                 </h1>
                                 <p className={`text-xl ${themeClasses.muted}`}>Artistry, kindness, and professionalism in every click.</p>
                                 <div className="flex flex-wrap gap-4">
-                                    <button onClick={() => scrollTo('pricing')} className="bg-white text-black px-10 py-5 rounded-2xl font-black uppercase text-xs hover:scale-105 transition-transform">View Packages</button>
+                                    <a href="pricing.html" className="bg-white text-black px-10 py-5 rounded-2xl font-black uppercase text-xs hover:scale-105 transition-transform inline-block">View Packages</a>
+                                    <button onClick={() => openBookingModal()} className={`px-10 py-5 rounded-2xl border ${themeClasses.card} font-black uppercase text-xs hover:bg-[#7052ff] hover:text-white hover:border-[#7052ff] transition-all`}>
+                                        Book Now
+                                    </button>
                                 </div>
                             </div>
                             <div className={`aspect-[3/4] rounded-[3.5rem] overflow-hidden border ${themeClasses.card} shadow-2xl`}>
@@ -207,68 +472,54 @@
                         </div>
                     </header>
 
-                    {/* Portfolio Section */}
-                    <section id="services" ref={portfolioRef} className={`py-32 px-6 ${darkMode ? 'bg-zinc-900/50' : 'bg-zinc-50'}`}>
-                        <div className="max-w-7xl mx-auto">
-                            <h3 className="text-5xl font-black tracking-tighter uppercase mb-16">Recent Shoots</h3>
-                            <div className="grid md:grid-cols-2 gap-12">
-                                {portfolioItems.map(item => (
-                                    <div key={item.id} className="portfolio-item group relative rounded-[2.5rem] overflow-hidden aspect-[3/4] border border-white/5 shadow-lg hover:shadow-2xl transition-shadow duration-500">
-                                        <img src={item.image} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" alt={item.title}/>
-                                        <div className="absolute inset-0 bg-gradient-to-t from-black via-transparent flex flex-col justify-end p-10 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                                            <span className="text-[#ff7eb3] text-[10px] font-black uppercase">{item.category}</span>
-                                            <h4 className="text-2xl font-black uppercase text-white">{item.title}</h4>
-                                        </div>
+                    {/* Quick Services Preview */}
+                    <section className={`py-24 px-6 ${darkMode ? 'bg-zinc-900/50' : 'bg-zinc-50'}`}>
+                        <div className="max-w-7xl mx-auto text-center">
+                            <h2 className="text-4xl font-black tracking-tighter uppercase mb-4">What I Capture</h2>
+                            <p className={`${themeClasses.muted} mb-12 max-w-2xl mx-auto`}>From milestone moments to everyday magic, I'm here to tell your story through stunning imagery.</p>
+                            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                                {['Graduation', 'Portraits', 'Events', 'Theater'].map(service => (
+                                    <div key={service} className={`p-6 rounded-2xl border ${themeClasses.card} hover:border-[#7052ff] transition-colors`}>
+                                        <span className="font-bold uppercase text-sm">{service}</span>
                                     </div>
                                 ))}
                             </div>
-                        </div>
-                    </section>
-
-                    {/* Pricing Section */}
-                    <section id="pricing" className="py-32 px-6">
-                        <div className="max-w-7xl mx-auto">
-                            <h3 className="text-5xl font-black tracking-tighter uppercase mb-16 text-center">Packages</h3>
-                            <div className="grid md:grid-cols-3 gap-8">
-                                {packages.map((pkg, index) => (
-                                    <div key={pkg.name} className={`portfolio-item relative p-8 rounded-[2rem] border ${themeClasses.card} ${pkg.popular ? 'ring-2 ring-[#7052ff]' : ''} hover:scale-105 transition-transform duration-300`}>
-                                        {pkg.popular && (
-                                            <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-[#7052ff] text-white px-4 py-1 rounded-full text-[10px] font-black uppercase">Most Popular</div>
-                                        )}
-                                        <h4 className="text-2xl font-black uppercase mb-2">{pkg.name}</h4>
-                                        <p className={`${themeClasses.muted} text-sm mb-4`}>{pkg.description}</p>
-                                        <div className="text-4xl font-black mb-6">{pkg.price}</div>
-                                        <ul className="space-y-3 mb-8">
-                                            {pkg.features.map(feature => (
-                                                <li key={feature} className="flex items-center gap-3">
-                                                    <Icon name="Check" size={16} className="text-[#ff7eb3]"/>
-                                                    <span className="text-sm">{feature}</span>
-                                                </li>
-                                            ))}
-                                        </ul>
-                                        <button onClick={() => scrollTo('footer')} className={`w-full py-4 rounded-xl font-black uppercase text-xs transition-colors ${pkg.popular ? 'bg-[#7052ff] text-white hover:bg-[#5a3fd6]' : `border ${themeClasses.card} hover:bg-white/10`}`}>
-                                            Book Now
-                                        </button>
-                                    </div>
-                                ))}
-                            </div>
+                            <a href="services.html" className="inline-flex items-center gap-2 mt-8 text-[#7052ff] font-bold hover:gap-4 transition-all">
+                                View All Work <Icon name="ArrowRight" size={18}/>
+                            </a>
                         </div>
                     </section>
 
                     {/* Footer */}
-                    <footer id="footer" className={`py-32 px-6 border-t ${themeClasses.subtle}`}>
-                        <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-10">
-                            <div className="text-center md:text-left">
-                                <h2 className="text-5xl font-black tracking-tighter mb-4">Let's <span className="text-[#7052ff]">Create</span>.</h2>
-                                <p className={`${themeClasses.muted} text-lg`}>Ready to book? Send payment to get started.</p>
+                    <footer className={`py-24 px-6 border-t ${themeClasses.subtle}`}>
+                        <div className="max-w-7xl mx-auto">
+                            <div className="flex flex-col lg:flex-row justify-between items-center gap-12">
+                                <div className="text-center lg:text-left">
+                                    <h2 className="text-5xl font-black tracking-tighter mb-4">Let's <span className="text-[#7052ff]">Create</span>.</h2>
+                                    <p className={`${themeClasses.muted} text-lg`}>Ready to book? Send your deposit to secure your session.</p>
+                                </div>
+                                <div className="grid grid-cols-3 gap-4">
+                                    <a href={`https://cash.app/${CONFIG.payments.cashApp}`} target="_blank" rel="noopener noreferrer"
+                                       className={`p-6 rounded-xl border ${themeClasses.card} font-black uppercase text-[10px] hover:bg-[#00D64F] hover:text-white hover:border-[#00D64F] transition-all text-center`}>
+                                        Cash App
+                                    </a>
+                                    <a href={`https://venmo.com/${CONFIG.payments.venmo}`} target="_blank" rel="noopener noreferrer"
+                                       className={`p-6 rounded-xl border ${themeClasses.card} font-black uppercase text-[10px] hover:bg-[#3d95ce] hover:text-white hover:border-[#3d95ce] transition-all text-center`}>
+                                        Venmo
+                                    </a>
+                                    <a href={`mailto:${CONFIG.payments.zelle}?subject=Zelle Payment for Photography Session`}
+                                       className={`p-6 rounded-xl border ${themeClasses.card} font-black uppercase text-[10px] hover:bg-[#6d1ed4] hover:text-white hover:border-[#6d1ed4] transition-all text-center`}>
+                                        Zelle
+                                    </a>
+                                </div>
                             </div>
-                            <div className="grid grid-cols-2 gap-4">
-                                <a href="https://cash.app/$ClickingWithCarissa" target="_blank" rel="noopener noreferrer" className={`p-6 rounded-xl border ${themeClasses.card} font-black uppercase text-[10px] hover:bg-[#00D64F] hover:text-white hover:border-[#00D64F] transition-all duration-300 cursor-pointer text-center`}>Cash App</a>
-                                <a href="https://venmo.com/ClickingWithCarissa" target="_blank" rel="noopener noreferrer" className={`p-6 rounded-xl border ${themeClasses.card} font-black uppercase text-[10px] hover:bg-[#3d95ce] hover:text-white hover:border-[#3d95ce] transition-all duration-300 cursor-pointer text-center`}>Venmo</a>
+                            <div className={`mt-16 pt-8 border-t ${themeClasses.subtle} flex flex-col md:flex-row justify-between items-center gap-4`}>
+                                <p className={`${themeClasses.muted} text-sm`}>© 2024 Clicking with Carissa. Central Florida Photography.</p>
+                                <div className="flex gap-6">
+                                    <a href="services.html" className={`${themeClasses.muted} text-sm hover:text-[#ff7eb3] transition-colors`}>Services</a>
+                                    <a href="pricing.html" className={`${themeClasses.muted} text-sm hover:text-[#ff7eb3] transition-colors`}>Pricing</a>
+                                </div>
                             </div>
-                        </div>
-                        <div className={`max-w-7xl mx-auto mt-16 pt-8 border-t ${themeClasses.subtle} text-center`}>
-                            <p className={`${themeClasses.muted} text-sm`}>© 2024 Clicking with Carissa. Central Florida Photography.</p>
                         </div>
                     </footer>
                 </div>

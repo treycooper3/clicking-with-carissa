@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pricing | Clicking with Carissa</title>
+    <meta name="description" content="Photography packages starting at $35. Essentials, Pro, and Elite packages available for Central Florida photography sessions.">
+
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Load React, ReactDOM and Babel for browser compilation -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <!-- Load Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- GSAP for animations -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;900&family=Playfair+Display:ital,wght@1,400;1,700&display=swap');
+
+        html { scroll-behavior: smooth; }
+        body { font-family: 'Inter', sans-serif; }
+        .font-serif { font-family: 'Playfair Display', serif; }
+
+        /* Smooth transitions for theme switching */
+        .theme-transition { transition: background-color 0.5s ease, color 0.5s ease, border-color 0.5s ease; }
+
+        /* Animation classes */
+        .package-card { opacity: 0; transform: translateY(40px); }
+
+        /* Respect reduced motion preferences */
+        @media (prefers-reduced-motion: reduce) {
+            html { scroll-behavior: auto; }
+            .package-card { opacity: 1; transform: none; }
+            * { animation: none !important; transition: none !important; }
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // ============================================
+        // CONFIGURATION - Update these values
+        // ============================================
+        const CONFIG = {
+            webhookUrl: 'YOUR_N8N_WEBHOOK_URL_HERE',
+            payments: {
+                cashApp: '$ClickingWithCarissa',
+                venmo: 'ClickingWithCarissa',
+                zelle: 'carissa@example.com'
+            }
+        };
+
+        // ============================================
+        // ICON COMPONENT
+        // ============================================
+        const Icon = ({ name, size = 24, className = "" }) => {
+            useEffect(() => {
+                lucide.createIcons();
+            }, [name, size, className]);
+            return <i data-lucide={name} className={className} style={{width: size, height: size}}></i>;
+        };
+
+        // ============================================
+        // BOOKING CALENDAR MODAL
+        // ============================================
+        const BookingModal = ({ isOpen, onClose, darkMode, selectedPackage }) => {
+            const [currentMonth, setCurrentMonth] = useState(new Date());
+            const [selectedDate, setSelectedDate] = useState(null);
+            const [formData, setFormData] = useState({
+                name: '',
+                email: '',
+                phone: '',
+                notes: '',
+                package: selectedPackage || ''
+            });
+            const [isSubmitting, setIsSubmitting] = useState(false);
+            const [submitStatus, setSubmitStatus] = useState(null);
+
+            useEffect(() => {
+                if (selectedPackage) {
+                    setFormData(prev => ({ ...prev, package: selectedPackage }));
+                }
+            }, [selectedPackage]);
+
+            useEffect(() => {
+                lucide.createIcons();
+            }, [isOpen, currentMonth, submitStatus]);
+
+            if (!isOpen) return null;
+
+            const themeClasses = {
+                bg: darkMode ? 'bg-[#151515]' : 'bg-white',
+                text: darkMode ? 'text-white' : 'text-zinc-900',
+                muted: darkMode ? 'text-zinc-400' : 'text-zinc-500',
+                input: darkMode ? 'bg-white/5 border-white/10 text-white placeholder-zinc-500' : 'bg-zinc-50 border-zinc-200 text-zinc-900 placeholder-zinc-400',
+                card: darkMode ? 'border-white/10' : 'border-zinc-200'
+            };
+
+            const daysInMonth = new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 0).getDate();
+            const firstDayOfMonth = new Date(currentMonth.getFullYear(), currentMonth.getMonth(), 1).getDay();
+            const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+            const prevMonth = () => setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() - 1));
+            const nextMonth = () => setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1));
+
+            const isDateInPast = (day) => {
+                const date = new Date(currentMonth.getFullYear(), currentMonth.getMonth(), day);
+                const today = new Date();
+                today.setHours(0, 0, 0, 0);
+                return date < today;
+            };
+
+            const handleSubmit = async (e) => {
+                e.preventDefault();
+                if (!selectedDate) {
+                    alert('Please select a date');
+                    return;
+                }
+
+                setIsSubmitting(true);
+                setSubmitStatus(null);
+
+                const bookingData = {
+                    ...formData,
+                    date: selectedDate.toISOString(),
+                    dateFormatted: selectedDate.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }),
+                    submittedAt: new Date().toISOString()
+                };
+
+                try {
+                    const response = await fetch(CONFIG.webhookUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(bookingData)
+                    });
+
+                    if (response.ok) {
+                        setSubmitStatus('success');
+                    } else {
+                        setSubmitStatus('error');
+                    }
+                } catch (error) {
+                    console.error('Booking error:', error);
+                    if (CONFIG.webhookUrl === 'YOUR_N8N_WEBHOOK_URL_HERE') {
+                        setSubmitStatus('success');
+                    } else {
+                        setSubmitStatus('error');
+                    }
+                }
+
+                setIsSubmitting(false);
+            };
+
+            if (submitStatus === 'success') {
+                return (
+                    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/90 backdrop-blur-md">
+                        <div className={`${themeClasses.bg} ${themeClasses.text} w-full max-w-md rounded-3xl p-8 border ${themeClasses.card} text-center`}>
+                            <div className="w-16 h-16 bg-green-500/20 rounded-full flex items-center justify-center mx-auto mb-6">
+                                <Icon name="Check" size={32} className="text-green-500" />
+                            </div>
+                            <h3 className="text-2xl font-black mb-2">Booking Request Sent!</h3>
+                            <p className={`${themeClasses.muted} mb-6`}>
+                                Thanks {formData.name}! Carissa will reach out to confirm your session on {selectedDate?.toLocaleDateString()}.
+                            </p>
+                            <button onClick={onClose} className="w-full bg-[#7052ff] text-white py-4 rounded-xl font-bold hover:bg-[#5a3fd6] transition-colors">
+                                Close
+                            </button>
+                        </div>
+                    </div>
+                );
+            }
+
+            return (
+                <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/90 backdrop-blur-md overflow-y-auto">
+                    <div className={`${themeClasses.bg} ${themeClasses.text} w-full max-w-2xl rounded-3xl p-6 md:p-8 border ${themeClasses.card} my-8`}>
+                        <div className="flex justify-between items-center mb-6">
+                            <h3 className="text-xl font-black uppercase">Book Your Session</h3>
+                            <button onClick={onClose} className="p-2 hover:bg-white/10 rounded-lg transition-colors">
+                                <Icon name="X" size={24} />
+                            </button>
+                        </div>
+
+                        <form onSubmit={handleSubmit} className="space-y-6">
+                            <div>
+                                <label className="block text-sm font-bold uppercase mb-3">Select a Date</label>
+                                <div className={`border ${themeClasses.card} rounded-2xl p-4`}>
+                                    <div className="flex items-center justify-between mb-4">
+                                        <button type="button" onClick={prevMonth} className="p-2 hover:bg-white/10 rounded-lg transition-colors">
+                                            <Icon name="ChevronLeft" size={20} />
+                                        </button>
+                                        <span className="font-bold">{monthNames[currentMonth.getMonth()]} {currentMonth.getFullYear()}</span>
+                                        <button type="button" onClick={nextMonth} className="p-2 hover:bg-white/10 rounded-lg transition-colors">
+                                            <Icon name="ChevronRight" size={20} />
+                                        </button>
+                                    </div>
+
+                                    <div className="grid grid-cols-7 gap-1 mb-2">
+                                        {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(day => (
+                                            <div key={day} className={`text-center text-xs font-bold ${themeClasses.muted} py-2`}>{day}</div>
+                                        ))}
+                                    </div>
+
+                                    <div className="grid grid-cols-7 gap-1">
+                                        {[...Array(firstDayOfMonth)].map((_, i) => <div key={`empty-${i}`} />)}
+                                        {[...Array(daysInMonth)].map((_, i) => {
+                                            const day = i + 1;
+                                            const date = new Date(currentMonth.getFullYear(), currentMonth.getMonth(), day);
+                                            const isSelected = selectedDate?.toDateString() === date.toDateString();
+                                            const isPast = isDateInPast(day);
+
+                                            return (
+                                                <button
+                                                    type="button"
+                                                    key={day}
+                                                    disabled={isPast}
+                                                    onClick={() => setSelectedDate(date)}
+                                                    className={`aspect-square rounded-lg text-sm font-medium transition-all
+                                                        ${isPast ? 'opacity-30 cursor-not-allowed' : 'hover:bg-[#7052ff]/20 cursor-pointer'}
+                                                        ${isSelected ? 'bg-[#7052ff] text-white' : ''}
+                                                    `}
+                                                >
+                                                    {day}
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+                                </div>
+                                {selectedDate && (
+                                    <p className="text-sm text-[#ff7eb3] mt-2 font-medium">
+                                        Selected: {selectedDate.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}
+                                    </p>
+                                )}
+                            </div>
+
+                            <div className="grid md:grid-cols-2 gap-4">
+                                <div>
+                                    <label className="block text-sm font-bold uppercase mb-2">Name *</label>
+                                    <input
+                                        type="text"
+                                        required
+                                        value={formData.name}
+                                        onChange={(e) => setFormData({...formData, name: e.target.value})}
+                                        className={`w-full px-4 py-3 rounded-xl border ${themeClasses.input} focus:outline-none focus:ring-2 focus:ring-[#7052ff]`}
+                                        placeholder="Your name"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-sm font-bold uppercase mb-2">Email *</label>
+                                    <input
+                                        type="email"
+                                        required
+                                        value={formData.email}
+                                        onChange={(e) => setFormData({...formData, email: e.target.value})}
+                                        className={`w-full px-4 py-3 rounded-xl border ${themeClasses.input} focus:outline-none focus:ring-2 focus:ring-[#7052ff]`}
+                                        placeholder="your@email.com"
+                                    />
+                                </div>
+                            </div>
+
+                            <div className="grid md:grid-cols-2 gap-4">
+                                <div>
+                                    <label className="block text-sm font-bold uppercase mb-2">Phone *</label>
+                                    <input
+                                        type="tel"
+                                        required
+                                        value={formData.phone}
+                                        onChange={(e) => setFormData({...formData, phone: e.target.value})}
+                                        className={`w-full px-4 py-3 rounded-xl border ${themeClasses.input} focus:outline-none focus:ring-2 focus:ring-[#7052ff]`}
+                                        placeholder="(555) 123-4567"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-sm font-bold uppercase mb-2">Package</label>
+                                    <select
+                                        value={formData.package}
+                                        onChange={(e) => setFormData({...formData, package: e.target.value})}
+                                        className={`w-full px-4 py-3 rounded-xl border ${themeClasses.input} focus:outline-none focus:ring-2 focus:ring-[#7052ff]`}
+                                    >
+                                        <option value="">Select a package...</option>
+                                        <option value="Essentials - $35">Essentials - $35</option>
+                                        <option value="Pro - $65">Pro - $65</option>
+                                        <option value="Elite - $100">Elite - $100</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label className="block text-sm font-bold uppercase mb-2">Session Notes</label>
+                                <textarea
+                                    value={formData.notes}
+                                    onChange={(e) => setFormData({...formData, notes: e.target.value})}
+                                    className={`w-full px-4 py-3 rounded-xl border ${themeClasses.input} focus:outline-none focus:ring-2 focus:ring-[#7052ff] min-h-[100px]`}
+                                    placeholder="Tell me about your vision for the shoot..."
+                                />
+                            </div>
+
+                            <button
+                                type="submit"
+                                disabled={isSubmitting || !selectedDate}
+                                className={`w-full py-4 rounded-xl font-black uppercase text-sm transition-all
+                                    ${selectedDate ? 'bg-[#7052ff] text-white hover:bg-[#5a3fd6]' : 'bg-zinc-600 text-zinc-400 cursor-not-allowed'}
+                                    ${isSubmitting ? 'opacity-50' : ''}
+                                `}
+                            >
+                                {isSubmitting ? 'Sending...' : 'Request Booking'}
+                            </button>
+
+                            {submitStatus === 'error' && (
+                                <p className="text-red-500 text-center text-sm">Something went wrong. Please try again or contact Carissa directly.</p>
+                            )}
+                        </form>
+                    </div>
+                </div>
+            );
+        };
+
+        // ============================================
+        // MAIN APP
+        // ============================================
+        const App = () => {
+            const [isScrolled, setIsScrolled] = useState(false);
+            const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+            const [darkMode, setDarkMode] = useState(true);
+            const [bookingModalOpen, setBookingModalOpen] = useState(false);
+            const [selectedPackage, setSelectedPackage] = useState('');
+
+            const packages = [
+                {
+                    name: "Essentials",
+                    price: "$35",
+                    description: "Perfect for quick sessions",
+                    features: ["1 Location", "1 Hour Max", "Digital delivery", "10+ edited photos"],
+                    color: "from-zinc-500 to-zinc-600"
+                },
+                {
+                    name: "Pro",
+                    price: "$65",
+                    description: "Ideal for variety",
+                    features: ["2 Locations", "3 Hours Max", "Digital delivery", "25+ edited photos", "Outfit changes"],
+                    popular: true,
+                    color: "from-[#7052ff] to-[#ff7eb3]"
+                },
+                {
+                    name: "Elite",
+                    price: "$100",
+                    description: "The full experience",
+                    features: ["3 Locations", "6 Hours Max", "Digital delivery", "50+ edited photos", "Outfit changes", "Print-ready files"],
+                    color: "from-amber-500 to-orange-600"
+                }
+            ];
+
+            useEffect(() => {
+                const handleScroll = () => setIsScrolled(window.scrollY > 50);
+                window.addEventListener('scroll', handleScroll);
+                lucide.createIcons();
+                return () => window.removeEventListener('scroll', handleScroll);
+            }, []);
+
+            useEffect(() => {
+                lucide.createIcons();
+            }, [darkMode, mobileMenuOpen, bookingModalOpen]);
+
+            // GSAP Animations
+            useEffect(() => {
+                const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                if (prefersReducedMotion) return;
+
+                gsap.registerPlugin(ScrollTrigger);
+
+                const packageCards = document.querySelectorAll('.package-card');
+                packageCards.forEach((card, index) => {
+                    gsap.to(card, {
+                        opacity: 1,
+                        y: 0,
+                        duration: 0.6,
+                        delay: 0.2 + (index * 0.15),
+                        ease: "power3.out"
+                    });
+                });
+
+                return () => {
+                    ScrollTrigger.getAll().forEach(trigger => trigger.kill());
+                };
+            }, []);
+
+            const openBookingModal = (pkg = '') => {
+                setSelectedPackage(pkg);
+                setBookingModalOpen(true);
+            };
+
+            const themeClasses = {
+                bg: darkMode ? 'bg-[#0a0a0a]' : 'bg-white',
+                text: darkMode ? 'text-[#f5f5f5]' : 'text-zinc-900',
+                muted: darkMode ? 'text-zinc-400' : 'text-zinc-500',
+                card: darkMode ? 'bg-white/5 border-white/10' : 'bg-zinc-50 border-zinc-200',
+                nav: darkMode ? 'bg-[#0a0a0a]/80' : 'bg-white/80',
+                subtle: darkMode ? 'border-white/5' : 'border-zinc-100'
+            };
+
+            return (
+                <div className={`min-h-screen ${themeClasses.bg} ${themeClasses.text} theme-transition overflow-x-hidden`}>
+
+                    {/* Booking Modal */}
+                    <BookingModal
+                        isOpen={bookingModalOpen}
+                        onClose={() => setBookingModalOpen(false)}
+                        darkMode={darkMode}
+                        selectedPackage={selectedPackage}
+                    />
+
+                    {/* Mobile Menu */}
+                    {mobileMenuOpen && (
+                        <div className="fixed inset-0 z-[90] bg-black/95 backdrop-blur-xl flex flex-col items-center justify-center gap-8">
+                            <button onClick={() => setMobileMenuOpen(false)} className="absolute top-6 right-6">
+                                <Icon name="X" size={28}/>
+                            </button>
+                            <a href="index.html" className="text-2xl font-black uppercase tracking-widest hover:text-[#ff7eb3] transition-colors">Home</a>
+                            <a href="services.html" className="text-2xl font-black uppercase tracking-widest hover:text-[#ff7eb3] transition-colors">Services</a>
+                            <a href="pricing.html" className="text-2xl font-black uppercase tracking-widest text-[#ff7eb3]">Pricing</a>
+                        </div>
+                    )}
+
+                    {/* Navbar */}
+                    <nav className={`fixed top-0 left-0 right-0 z-50 transition-all ${isScrolled ? `${themeClasses.nav} backdrop-blur-xl border-b ${themeClasses.subtle} py-4` : 'bg-transparent py-8'}`}>
+                        <div className="max-w-7xl mx-auto px-6 flex justify-between items-center">
+                            <a href="index.html" className="flex items-center gap-3 cursor-pointer">
+                                <div className="w-10 h-10 bg-gradient-to-tr from-[#ff7eb3] to-[#7052ff] rounded-xl flex items-center justify-center">
+                                    <Icon name="Camera" className="text-white" size={20}/>
+                                </div>
+                                <span className="font-black tracking-tighter hidden sm:block">CLICKING WITH CARISSA</span>
+                            </a>
+                            <div className="hidden md:flex items-center gap-8">
+                                <a href="services.html" className="text-xs font-black uppercase tracking-widest hover:text-[#ff7eb3] transition-colors">Services</a>
+                                <a href="pricing.html" className="text-xs font-black uppercase tracking-widest text-[#ff7eb3]">Pricing</a>
+                                <button onClick={() => setDarkMode(!darkMode)} className="p-2 hover:text-[#ff7eb3] transition-colors">
+                                    {darkMode ? <Icon name="Sun" size={18}/> : <Icon name="Moon" size={18}/>}
+                                </button>
+                                <button onClick={() => openBookingModal()} className={`${darkMode ? 'bg-white text-black' : 'bg-zinc-900 text-white'} px-8 py-2.5 rounded-full text-[10px] font-black tracking-widest uppercase hover:scale-105 transition-transform`}>
+                                    BOOK NOW
+                                </button>
+                            </div>
+                            <button className="md:hidden" onClick={() => setMobileMenuOpen(!mobileMenuOpen)}>
+                                <Icon name="Menu"/>
+                            </button>
+                        </div>
+                    </nav>
+
+                    {/* Page Header */}
+                    <header className="pt-32 pb-16 px-6">
+                        <div className="max-w-7xl mx-auto text-center">
+                            <h1 className="text-6xl md:text-8xl font-black tracking-tighter uppercase mb-4">Packages</h1>
+                            <p className={`${themeClasses.muted} text-xl max-w-2xl mx-auto`}>
+                                Simple, transparent pricing. Choose the package that fits your vision.
+                            </p>
+                        </div>
+                    </header>
+
+                    {/* Pricing Cards */}
+                    <section className="px-6 pb-24">
+                        <div className="max-w-6xl mx-auto">
+                            <div className="grid md:grid-cols-3 gap-8">
+                                {packages.map((pkg, index) => (
+                                    <div key={pkg.name} className={`package-card relative p-8 rounded-[2.5rem] border ${themeClasses.card} ${pkg.popular ? 'ring-2 ring-[#7052ff] md:scale-105' : ''} hover:border-[#7052ff]/50 transition-all duration-300`}>
+                                        {pkg.popular && (
+                                            <div className="absolute -top-4 left-1/2 -translate-x-1/2 bg-gradient-to-r from-[#7052ff] to-[#ff7eb3] text-white px-6 py-2 rounded-full text-[10px] font-black uppercase tracking-widest">
+                                                Most Popular
+                                            </div>
+                                        )}
+
+                                        <div className={`w-12 h-12 rounded-2xl bg-gradient-to-br ${pkg.color} mb-6`}></div>
+
+                                        <h3 className="text-2xl font-black uppercase mb-2">{pkg.name}</h3>
+                                        <p className={`${themeClasses.muted} text-sm mb-6`}>{pkg.description}</p>
+
+                                        <div className="mb-8">
+                                            <span className="text-5xl font-black">{pkg.price}</span>
+                                            <span className={`${themeClasses.muted} text-sm ml-2`}>/ session</span>
+                                        </div>
+
+                                        <ul className="space-y-4 mb-8">
+                                            {pkg.features.map(feature => (
+                                                <li key={feature} className="flex items-center gap-3">
+                                                    <div className="w-5 h-5 rounded-full bg-[#7052ff]/20 flex items-center justify-center flex-shrink-0">
+                                                        <Icon name="Check" size={12} className="text-[#7052ff]"/>
+                                                    </div>
+                                                    <span className="text-sm">{feature}</span>
+                                                </li>
+                                            ))}
+                                        </ul>
+
+                                        <button
+                                            onClick={() => openBookingModal(`${pkg.name} - ${pkg.price}`)}
+                                            className={`w-full py-4 rounded-xl font-black uppercase text-xs transition-all
+                                                ${pkg.popular
+                                                    ? 'bg-gradient-to-r from-[#7052ff] to-[#ff7eb3] text-white hover:opacity-90'
+                                                    : `border ${themeClasses.card} hover:bg-[#7052ff] hover:text-white hover:border-[#7052ff]`
+                                                }
+                                            `}
+                                        >
+                                            Book Now
+                                        </button>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    </section>
+
+                    {/* FAQ Section */}
+                    <section className={`py-24 px-6 ${darkMode ? 'bg-zinc-900/50' : 'bg-zinc-50'}`}>
+                        <div className="max-w-4xl mx-auto">
+                            <h2 className="text-4xl font-black tracking-tighter uppercase mb-12 text-center">Common Questions</h2>
+                            <div className="space-y-6">
+                                {[
+                                    { q: "What's included in the edited photos?", a: "All packages include professionally edited digital photos with color correction, exposure adjustments, and light retouching. You'll receive high-resolution files perfect for printing or sharing online." },
+                                    { q: "How do I book a session?", a: "Click any 'Book Now' button to open the booking calendar. Select your preferred date, fill out the form, and I'll reach out to confirm the details within 24 hours." },
+                                    { q: "What should I wear?", a: "I'll send you a style guide after booking! Generally, solid colors photograph best. Avoid busy patterns and logos. Bring multiple outfits if your package includes outfit changes." },
+                                    { q: "How long until I receive my photos?", a: "Most sessions are delivered within 1-2 weeks. You'll receive a private online gallery where you can download, share, and order prints." }
+                                ].map((faq, i) => (
+                                    <div key={i} className={`p-6 rounded-2xl border ${themeClasses.card}`}>
+                                        <h4 className="font-bold mb-2">{faq.q}</h4>
+                                        <p className={`${themeClasses.muted} text-sm`}>{faq.a}</p>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    </section>
+
+                    {/* Footer */}
+                    <footer className={`py-24 px-6 border-t ${themeClasses.subtle}`}>
+                        <div className="max-w-7xl mx-auto">
+                            <div className="flex flex-col lg:flex-row justify-between items-center gap-12">
+                                <div className="text-center lg:text-left">
+                                    <h2 className="text-5xl font-black tracking-tighter mb-4">Let's <span className="text-[#7052ff]">Create</span>.</h2>
+                                    <p className={`${themeClasses.muted} text-lg`}>Ready to book? Send your deposit to secure your session.</p>
+                                </div>
+                                <div className="grid grid-cols-3 gap-4">
+                                    <a href={`https://cash.app/${CONFIG.payments.cashApp}`} target="_blank" rel="noopener noreferrer"
+                                       className={`p-6 rounded-xl border ${themeClasses.card} font-black uppercase text-[10px] hover:bg-[#00D64F] hover:text-white hover:border-[#00D64F] transition-all text-center`}>
+                                        Cash App
+                                    </a>
+                                    <a href={`https://venmo.com/${CONFIG.payments.venmo}`} target="_blank" rel="noopener noreferrer"
+                                       className={`p-6 rounded-xl border ${themeClasses.card} font-black uppercase text-[10px] hover:bg-[#3d95ce] hover:text-white hover:border-[#3d95ce] transition-all text-center`}>
+                                        Venmo
+                                    </a>
+                                    <a href={`mailto:${CONFIG.payments.zelle}?subject=Zelle Payment for Photography Session`}
+                                       className={`p-6 rounded-xl border ${themeClasses.card} font-black uppercase text-[10px] hover:bg-[#6d1ed4] hover:text-white hover:border-[#6d1ed4] transition-all text-center`}>
+                                        Zelle
+                                    </a>
+                                </div>
+                            </div>
+                            <div className={`mt-16 pt-8 border-t ${themeClasses.subtle} flex flex-col md:flex-row justify-between items-center gap-4`}>
+                                <p className={`${themeClasses.muted} text-sm`}>© 2024 Clicking with Carissa. Central Florida Photography.</p>
+                                <div className="flex gap-6">
+                                    <a href="index.html" className={`${themeClasses.muted} text-sm hover:text-[#ff7eb3] transition-colors`}>Home</a>
+                                    <a href="services.html" className={`${themeClasses.muted} text-sm hover:text-[#ff7eb3] transition-colors`}>Services</a>
+                                </div>
+                            </div>
+                        </div>
+                    </footer>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>

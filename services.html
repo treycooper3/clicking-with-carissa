@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Services | Clicking with Carissa</title>
+    <meta name="description" content="View my photography portfolio - graduation photos, portraits, theater, events, and more in Central Florida.">
+
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Load React, ReactDOM and Babel for browser compilation -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <!-- Load Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- GSAP for animations -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;900&family=Playfair+Display:ital,wght@1,400;1,700&display=swap');
+
+        html { scroll-behavior: smooth; }
+        body { font-family: 'Inter', sans-serif; }
+        .font-serif { font-family: 'Playfair Display', serif; }
+
+        /* Smooth transitions for theme switching */
+        .theme-transition { transition: background-color 0.5s ease, color 0.5s ease, border-color 0.5s ease; }
+
+        /* Animation classes */
+        .portfolio-item { opacity: 0; transform: translateY(60px); }
+
+        /* Respect reduced motion preferences */
+        @media (prefers-reduced-motion: reduce) {
+            html { scroll-behavior: auto; }
+            .portfolio-item { opacity: 1; transform: none; }
+            * { animation: none !important; transition: none !important; }
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // ============================================
+        // CONFIGURATION
+        // ============================================
+        const CONFIG = {
+            payments: {
+                cashApp: '$ClickingWithCarissa',
+                venmo: 'ClickingWithCarissa',
+                zelle: 'carissa@example.com'
+            }
+        };
+
+        // ============================================
+        // ICON COMPONENT
+        // ============================================
+        const Icon = ({ name, size = 24, className = "" }) => {
+            useEffect(() => {
+                lucide.createIcons();
+            }, [name, size, className]);
+            return <i data-lucide={name} className={className} style={{width: size, height: size}}></i>;
+        };
+
+        // ============================================
+        // MAIN APP
+        // ============================================
+        const App = () => {
+            const [isScrolled, setIsScrolled] = useState(false);
+            const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+            const [darkMode, setDarkMode] = useState(true);
+            const [activeFilter, setActiveFilter] = useState('all');
+
+            const portfolioItems = [
+                { id: 1, title: "Class of 2024", category: "Graduation", image: "https://i.ibb.co/S75m74h1/IMG-2677.png", description: "Milestones captured with professional precision." },
+                { id: 2, title: "Stage Presence", category: "Theater", image: "https://i.ibb.co/3Ymhjrqs/IMG-2680.png", description: "Preserving the magic of live performance." },
+                { id: 3, title: "Homecoming Elegance", category: "Events", image: "https://i.ibb.co/5h16Cs4t/IMG-2678.png", description: "Sophisticated portraits for your special night." },
+                { id: 4, title: "Urban Lifestyle", category: "Portraits", image: "https://i.ibb.co/G4HL8spt/IMG-2679.png", description: "Clean, modern portraiture with a personal touch." },
+                { id: 5, title: "Candid Connections", category: "Portraits", image: "https://i.ibb.co/rRw6wSZW/IMG-2682.png", description: "Lifestyle sessions that tell your story." }
+            ];
+
+            const categories = ['all', ...new Set(portfolioItems.map(item => item.category))];
+
+            const filteredItems = activeFilter === 'all'
+                ? portfolioItems
+                : portfolioItems.filter(item => item.category === activeFilter);
+
+            useEffect(() => {
+                const handleScroll = () => setIsScrolled(window.scrollY > 50);
+                window.addEventListener('scroll', handleScroll);
+                lucide.createIcons();
+                return () => window.removeEventListener('scroll', handleScroll);
+            }, []);
+
+            useEffect(() => {
+                lucide.createIcons();
+            }, [darkMode, mobileMenuOpen]);
+
+            // GSAP Animations
+            useEffect(() => {
+                const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                if (prefersReducedMotion) return;
+
+                gsap.registerPlugin(ScrollTrigger);
+
+                // Portfolio items scroll animation
+                const portfolioItems = document.querySelectorAll('.portfolio-item');
+                portfolioItems.forEach((item, index) => {
+                    gsap.to(item, {
+                        scrollTrigger: {
+                            trigger: item,
+                            start: "top 85%",
+                            toggleActions: "play none none none"
+                        },
+                        opacity: 1,
+                        y: 0,
+                        duration: 0.8,
+                        delay: index * 0.1,
+                        ease: "power3.out"
+                    });
+                });
+
+                return () => {
+                    ScrollTrigger.getAll().forEach(trigger => trigger.kill());
+                };
+            }, [activeFilter]);
+
+            const themeClasses = {
+                bg: darkMode ? 'bg-[#0a0a0a]' : 'bg-white',
+                text: darkMode ? 'text-[#f5f5f5]' : 'text-zinc-900',
+                muted: darkMode ? 'text-zinc-400' : 'text-zinc-500',
+                card: darkMode ? 'bg-white/5 border-white/10' : 'bg-zinc-50 border-zinc-200',
+                nav: darkMode ? 'bg-[#0a0a0a]/80' : 'bg-white/80',
+                subtle: darkMode ? 'border-white/5' : 'border-zinc-100'
+            };
+
+            return (
+                <div className={`min-h-screen ${themeClasses.bg} ${themeClasses.text} theme-transition overflow-x-hidden`}>
+
+                    {/* Mobile Menu */}
+                    {mobileMenuOpen && (
+                        <div className="fixed inset-0 z-[90] bg-black/95 backdrop-blur-xl flex flex-col items-center justify-center gap-8">
+                            <button onClick={() => setMobileMenuOpen(false)} className="absolute top-6 right-6">
+                                <Icon name="X" size={28}/>
+                            </button>
+                            <a href="index.html" className="text-2xl font-black uppercase tracking-widest hover:text-[#ff7eb3] transition-colors">Home</a>
+                            <a href="services.html" className="text-2xl font-black uppercase tracking-widest text-[#ff7eb3]">Services</a>
+                            <a href="pricing.html" className="text-2xl font-black uppercase tracking-widest hover:text-[#ff7eb3] transition-colors">Pricing</a>
+                        </div>
+                    )}
+
+                    {/* Navbar */}
+                    <nav className={`fixed top-0 left-0 right-0 z-50 transition-all ${isScrolled ? `${themeClasses.nav} backdrop-blur-xl border-b ${themeClasses.subtle} py-4` : 'bg-transparent py-8'}`}>
+                        <div className="max-w-7xl mx-auto px-6 flex justify-between items-center">
+                            <a href="index.html" className="flex items-center gap-3 cursor-pointer">
+                                <div className="w-10 h-10 bg-gradient-to-tr from-[#ff7eb3] to-[#7052ff] rounded-xl flex items-center justify-center">
+                                    <Icon name="Camera" className="text-white" size={20}/>
+                                </div>
+                                <span className="font-black tracking-tighter hidden sm:block">CLICKING WITH CARISSA</span>
+                            </a>
+                            <div className="hidden md:flex items-center gap-8">
+                                <a href="services.html" className="text-xs font-black uppercase tracking-widest text-[#ff7eb3]">Services</a>
+                                <a href="pricing.html" className="text-xs font-black uppercase tracking-widest hover:text-[#ff7eb3] transition-colors">Pricing</a>
+                                <button onClick={() => setDarkMode(!darkMode)} className="p-2 hover:text-[#ff7eb3] transition-colors">
+                                    {darkMode ? <Icon name="Sun" size={18}/> : <Icon name="Moon" size={18}/>}
+                                </button>
+                                <a href="pricing.html" className={`${darkMode ? 'bg-white text-black' : 'bg-zinc-900 text-white'} px-8 py-2.5 rounded-full text-[10px] font-black tracking-widest uppercase hover:scale-105 transition-transform`}>
+                                    BOOK NOW
+                                </a>
+                            </div>
+                            <button className="md:hidden" onClick={() => setMobileMenuOpen(!mobileMenuOpen)}>
+                                <Icon name="Menu"/>
+                            </button>
+                        </div>
+                    </nav>
+
+                    {/* Page Header */}
+                    <header className="pt-32 pb-16 px-6">
+                        <div className="max-w-7xl mx-auto">
+                            <h1 className="text-6xl md:text-8xl font-black tracking-tighter uppercase mb-4">My Work</h1>
+                            <p className={`${themeClasses.muted} text-xl max-w-2xl`}>
+                                Every session is a collaboration. Browse through recent shoots and imagine what we could create together.
+                            </p>
+                        </div>
+                    </header>
+
+                    {/* Filter Tabs */}
+                    <section className="px-6 pb-8">
+                        <div className="max-w-7xl mx-auto">
+                            <div className="flex flex-wrap gap-3">
+                                {categories.map(category => (
+                                    <button
+                                        key={category}
+                                        onClick={() => setActiveFilter(category)}
+                                        className={`px-6 py-3 rounded-full text-xs font-black uppercase tracking-widest transition-all
+                                            ${activeFilter === category
+                                                ? 'bg-[#7052ff] text-white'
+                                                : `border ${themeClasses.card} hover:border-[#7052ff]`
+                                            }
+                                        `}
+                                    >
+                                        {category}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+                    </section>
+
+                    {/* Portfolio Grid */}
+                    <section className="px-6 pb-24">
+                        <div className="max-w-7xl mx-auto">
+                            <div className="grid md:grid-cols-2 gap-8">
+                                {filteredItems.map(item => (
+                                    <div key={item.id} className="portfolio-item group relative rounded-[2.5rem] overflow-hidden aspect-[3/4] border border-white/5 shadow-lg hover:shadow-2xl transition-shadow duration-500">
+                                        <img src={item.image} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" alt={item.title}/>
+                                        <div className="absolute inset-0 bg-gradient-to-t from-black via-transparent flex flex-col justify-end p-8 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                                            <span className="text-[#ff7eb3] text-[10px] font-black uppercase tracking-widest">{item.category}</span>
+                                            <h4 className="text-2xl font-black uppercase text-white mb-2">{item.title}</h4>
+                                            <p className="text-white/70 text-sm">{item.description}</p>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    </section>
+
+                    {/* CTA Section */}
+                    <section className={`py-24 px-6 ${darkMode ? 'bg-zinc-900/50' : 'bg-zinc-50'}`}>
+                        <div className="max-w-4xl mx-auto text-center">
+                            <h2 className="text-4xl md:text-5xl font-black tracking-tighter uppercase mb-6">Ready to Create Your Own Story?</h2>
+                            <p className={`${themeClasses.muted} text-lg mb-8`}>
+                                Let's plan your perfect session. View my packages and book your date today.
+                            </p>
+                            <a href="pricing.html" className="inline-flex items-center gap-3 bg-[#7052ff] text-white px-10 py-5 rounded-2xl font-black uppercase text-sm hover:bg-[#5a3fd6] transition-colors">
+                                View Packages <Icon name="ArrowRight" size={18}/>
+                            </a>
+                        </div>
+                    </section>
+
+                    {/* Footer */}
+                    <footer className={`py-24 px-6 border-t ${themeClasses.subtle}`}>
+                        <div className="max-w-7xl mx-auto">
+                            <div className="flex flex-col lg:flex-row justify-between items-center gap-12">
+                                <div className="text-center lg:text-left">
+                                    <h2 className="text-5xl font-black tracking-tighter mb-4">Let's <span className="text-[#7052ff]">Create</span>.</h2>
+                                    <p className={`${themeClasses.muted} text-lg`}>Ready to book? Send your deposit to secure your session.</p>
+                                </div>
+                                <div className="grid grid-cols-3 gap-4">
+                                    <a href={`https://cash.app/${CONFIG.payments.cashApp}`} target="_blank" rel="noopener noreferrer"
+                                       className={`p-6 rounded-xl border ${themeClasses.card} font-black uppercase text-[10px] hover:bg-[#00D64F] hover:text-white hover:border-[#00D64F] transition-all text-center`}>
+                                        Cash App
+                                    </a>
+                                    <a href={`https://venmo.com/${CONFIG.payments.venmo}`} target="_blank" rel="noopener noreferrer"
+                                       className={`p-6 rounded-xl border ${themeClasses.card} font-black uppercase text-[10px] hover:bg-[#3d95ce] hover:text-white hover:border-[#3d95ce] transition-all text-center`}>
+                                        Venmo
+                                    </a>
+                                    <a href={`mailto:${CONFIG.payments.zelle}?subject=Zelle Payment for Photography Session`}
+                                       className={`p-6 rounded-xl border ${themeClasses.card} font-black uppercase text-[10px] hover:bg-[#6d1ed4] hover:text-white hover:border-[#6d1ed4] transition-all text-center`}>
+                                        Zelle
+                                    </a>
+                                </div>
+                            </div>
+                            <div className={`mt-16 pt-8 border-t ${themeClasses.subtle} flex flex-col md:flex-row justify-between items-center gap-4`}>
+                                <p className={`${themeClasses.muted} text-sm`}>© 2024 Clicking with Carissa. Central Florida Photography.</p>
+                                <div className="flex gap-6">
+                                    <a href="index.html" className={`${themeClasses.muted} text-sm hover:text-[#ff7eb3] transition-colors`}>Home</a>
+                                    <a href="pricing.html" className={`${themeClasses.muted} text-sm hover:text-[#ff7eb3] transition-colors`}>Pricing</a>
+                                </div>
+                            </div>
+                        </div>
+                    </footer>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
