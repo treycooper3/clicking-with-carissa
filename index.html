@@ -412,6 +412,7 @@
                             <button onClick={() => setMobileMenuOpen(false)} className="absolute top-6 right-6">
                                 <Icon name="X" size={28}/>
                             </button>
+                            <a href="#about" onClick={() => setMobileMenuOpen(false)} className="text-2xl font-black uppercase tracking-widest hover:text-[#ff7eb3] transition-colors">About</a>
                             <a href="services.html" className="text-2xl font-black uppercase tracking-widest hover:text-[#ff7eb3] transition-colors">Services</a>
                             <a href="pricing.html" className="text-2xl font-black uppercase tracking-widest hover:text-[#ff7eb3] transition-colors">Pricing</a>
                             <button onClick={() => { setMobileMenuOpen(false); openBookingModal(); }} className="bg-white text-black px-10 py-4 rounded-full text-sm font-black uppercase">Book Now</button>
@@ -428,6 +429,7 @@
                                 <span className="font-black tracking-tighter hidden sm:block">CLICKING WITH CARISSA</span>
                             </a>
                             <div className="hidden md:flex items-center gap-8">
+                                <a href="#about" className="text-xs font-black uppercase tracking-widest hover:text-[#ff7eb3] transition-colors">About</a>
                                 <a href="services.html" className="text-xs font-black uppercase tracking-widest hover:text-[#ff7eb3] transition-colors">Services</a>
                                 <a href="pricing.html" className="text-xs font-black uppercase tracking-widest hover:text-[#ff7eb3] transition-colors">Pricing</a>
                                 <button onClick={() => setDarkMode(!darkMode)} className="p-2 hover:text-[#ff7eb3] transition-colors">
@@ -487,6 +489,95 @@
                             <a href="services.html" className="inline-flex items-center gap-2 mt-8 text-[#7052ff] font-bold hover:gap-4 transition-all">
                                 View All Work <Icon name="ArrowRight" size={18}/>
                             </a>
+                        </div>
+                    </section>
+
+                    {/* About Me Section */}
+                    <section id="about" className="py-24 px-6">
+                        <div className="max-w-7xl mx-auto">
+                            <div className="grid lg:grid-cols-2 gap-16 items-start">
+                                {/* Left Column - Intro */}
+                                <div>
+                                    <h2 className="text-5xl md:text-6xl font-black tracking-tighter uppercase mb-6">
+                                        About <span className="text-[#ff7eb3]">Me</span>
+                                    </h2>
+                                    <p className={`text-xl ${themeClasses.muted} mb-6`}>
+                                        Hi, I'm Carissa, and I am a photographer.
+                                    </p>
+                                    <p className={`${themeClasses.muted} text-lg leading-relaxed mb-8`}>
+                                        My passion for photography began in my childhood, and was nurtured by my grandma, who is an avid photographer. I truly love it and so I have pursued it ever since!
+                                    </p>
+
+                                    {/* Quick Navigation Buttons */}
+                                    <div className="flex flex-wrap gap-3 mb-8">
+                                        <a href="pricing.html" className={`px-6 py-3 rounded-full border ${themeClasses.card} text-xs font-black uppercase tracking-wider hover:bg-[#7052ff] hover:text-white hover:border-[#7052ff] transition-all`}>
+                                            View Prices
+                                        </a>
+                                        <a href="services.html" className={`px-6 py-3 rounded-full border ${themeClasses.card} text-xs font-black uppercase tracking-wider hover:bg-[#7052ff] hover:text-white hover:border-[#7052ff] transition-all`}>
+                                            View My Work
+                                        </a>
+                                        <a href="#contact" onClick={(e) => { e.preventDefault(); document.querySelector('footer').scrollIntoView({ behavior: 'smooth' }); }} className={`px-6 py-3 rounded-full border ${themeClasses.card} text-xs font-black uppercase tracking-wider hover:bg-[#7052ff] hover:text-white hover:border-[#7052ff] transition-all cursor-pointer`}>
+                                            Contact Info
+                                        </a>
+                                    </div>
+                                </div>
+
+                                {/* Right Column - Experience */}
+                                <div className="space-y-8">
+                                    <h3 className="text-2xl font-black uppercase tracking-tight mb-6">Experience</h3>
+
+                                    <div className={`p-6 rounded-2xl border ${themeClasses.card}`}>
+                                        <div className="flex items-center gap-3 mb-3">
+                                            <div className="w-10 h-10 bg-[#7052ff]/20 rounded-xl flex items-center justify-center">
+                                                <Icon name="Award" size={20} className="text-[#7052ff]"/>
+                                            </div>
+                                            <h4 className="font-bold uppercase text-sm">My Qualifications</h4>
+                                        </div>
+                                        <p className={`${themeClasses.muted}`}>
+                                            I am currently pursuing photography professionally, and I'm certified in Adobe Photoshop and Illustrator.
+                                        </p>
+                                    </div>
+
+                                    <div className={`p-6 rounded-2xl border ${themeClasses.card}`}>
+                                        <div className="flex items-center gap-3 mb-3">
+                                            <div className="w-10 h-10 bg-[#ff7eb3]/20 rounded-xl flex items-center justify-center">
+                                                <Icon name="Sparkles" size={20} className="text-[#ff7eb3]"/>
+                                            </div>
+                                            <h4 className="font-bold uppercase text-sm">Career Beginnings</h4>
+                                        </div>
+                                        <p className={`${themeClasses.muted}`}>
+                                            Growing up in a family of actors and models, I developed a passion for photography early on. My experience in front of the camera sparked my love for capturing moments behind it. Ever since then, I have been using those experiences to capture new memories.
+                                        </p>
+                                    </div>
+
+                                    <div className={`p-6 rounded-2xl border ${themeClasses.card}`}>
+                                        <div className="flex items-center gap-3 mb-3">
+                                            <div className="w-10 h-10 bg-[#7052ff]/20 rounded-xl flex items-center justify-center">
+                                                <Icon name="Camera" size={20} className="text-[#7052ff]"/>
+                                            </div>
+                                            <h4 className="font-bold uppercase text-sm">Past Photoshoots</h4>
+                                        </div>
+                                        <p className={`${themeClasses.muted}`}>
+                                            I've photographed graduations, family events, and many other special occasions for my family and friends.
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Mission Statement */}
+                            <div className={`mt-16 p-8 rounded-3xl bg-gradient-to-br from-[#7052ff]/10 to-[#ff7eb3]/10 border ${themeClasses.card}`}>
+                                <div className="flex items-start gap-4">
+                                    <div className="w-12 h-12 bg-[#7052ff] rounded-2xl flex items-center justify-center shrink-0">
+                                        <Icon name="Heart" size={24} className="text-white"/>
+                                    </div>
+                                    <div>
+                                        <h4 className="font-black uppercase text-lg mb-2">My Mission</h4>
+                                        <p className={`${themeClasses.muted} text-lg leading-relaxed`}>
+                                            My mission is to bring your ideas to fruition — and how you imagine them. I intend to treat my customers with the same respect and kindness that I use with my friends and family.
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
                     </section>
 
